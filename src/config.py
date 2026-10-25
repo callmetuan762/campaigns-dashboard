@@ -28,7 +28,12 @@ QUIZ_LP_SLUGS: list[str] = ["routine-break", "big-feelings-type", "screen-kid"]
 # Any lp_slug NOT in QUIZ_LP_SLUGS or PREORDER_LP_SLUGS is bucketed into a
 # single "(other)" group by get_segment_mini_funnels so the segment
 # comparison only ever shows the current, real landing pages individually.
-PREORDER_LP_SLUGS: list[str] = ["home", "routine", "big-feelings", "screen-anxious", "preorder"]
+PREORDER_LP_SLUGS: list[str] = [
+    "home", "routine", "big-feelings", "screen-anxious", "preorder",
+    # LP A/B variants (video-prospecting LP test, 2026-10-25): B pages live at
+    # /pages/homepage-short and /for/<slug>/version-b/.
+    "homepage-short", "routine-homepage", "screen-anxious-homepage",
+]
 
 # UTM <-> campaign-name mapping (Campaign Detail "Meta vs GA4 attribution"
 # fix, 2026-07-22). GA4's utm_campaign values for this campaign generation
