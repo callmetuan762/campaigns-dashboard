@@ -48,7 +48,14 @@ COLOR_CPD = "#f59e0b"  # name kept for continuity w/ Overview/Ads -- now colors 
 # is shared, tested logic in db.match_campaign_to_utm -- see that
 # function's docstring for the full rationale; this page just supplies its
 # own copy of the map (per D-19) and calls the shared resolver.
-UTM_CAMPAIGN_MAP = {"nowa_preorder": "SALES", "nowa_quiz": "LEADS"}
+UTM_CAMPAIGN_MAP = {
+    "nowa_bible": "BIBLE",  # first: Bible campaigns win over generic words
+    # 2026-12-02 names 'Nowa | <PRO|RMK|TEST> | <theme> | <YYYYMM>' resolve by slot
+    "nowa_preorder": ("SALES", "| PRO |", "| RMK |", "| TEST |"),
+    "nowa_quiz": "LEADS",
+    "nowa_preorder_prospecting": "LEADS",
+    "nowa_lastcall": "SALES",
+}
 
 
 def _check_auth(password_required: str) -> bool:
