@@ -234,6 +234,43 @@ class TestMatchCampaignToUtm:
     def test_empty_map_returns_none(self):
         assert match_campaign_to_utm("Nowa | SALES | broad | 20260715", {}) is None
 
+    def test_bible_campaigns_resolve_case_insensitively(self):
+        """Both Bible campaign names (upper- and title-case 'Bible') map to
+        nowa_bible, and a Bible campaign wins over a generic 'SALES' word
+        because nowa_bible is listed first (2026-12-02)."""
+        from src.config import utm_campaign_map
+
+        for name in (
+            "Nowa | BIBLE | Cold purchase test | US | 202611",
+            "Nowa | PRO | Bible Christmas | 202612",
+            "Nowa | SALES | Bible Christmas | 202612",
+        ):
+            assert match_campaign_to_utm(name, utm_campaign_map) == "nowa_bible"
+        assert (
+            match_campaign_to_utm("Nowa | SALES | broad | 20260715", utm_campaign_map)
+            == "nowa_preorder"
+        )
+
+    def test_new_style_names_resolve_by_funnel_slot(self):
+        """2026-12-02 naming 'Nowa | <PRO|RMK|TEST> | <theme> | <YYYYMM>':
+        non-Bible campaigns resolve to nowa_preorder by their slot; the slot
+        needs its separators, so 'prospecting' alone does not match."""
+        from src.config import utm_campaign_map
+
+        for name in (
+            "Nowa | PRO | Christmas | 202612",
+            "Nowa | RMK | Christmas | 202612",
+            "Nowa | TEST | Gift givers | 202612",
+        ):
+            assert match_campaign_to_utm(name, utm_campaign_map) == "nowa_preorder"
+        assert match_campaign_to_utm("Nowa | TEST | Bible gift | 202612", utm_campaign_map) == "nowa_bible"
+        assert match_campaign_to_utm("prospecting product promo", utm_campaign_map) is None
+
+    def test_tuple_values_in_custom_map(self):
+        m = {"a": ("X", "| Y |"), "b": "Z"}
+        assert match_campaign_to_utm("foo | y | bar", m) == "a"
+        assert match_campaign_to_utm("zzz", m) == "b"
+
     def test_exact_match_takes_priority_over_substring(self):
         """If campaign_name happens to equal a utm slug key AND some other
         entry's substring also happens to appear in it, exact match wins
@@ -292,9 +329,10 @@ class TestPageModule:
         path = Path("src/dashboard/pages/1_Campaign_Detail.py")
         src = path.read_text(encoding="utf-8")
         assert "UTM_CAMPAIGN_MAP = " in src
-        for utm, substring in utm_campaign_map.items():
+        for utm, substrings in utm_campaign_map.items():
             assert utm in src
-            assert substring in src
+            for substring in (substrings,) if isinstance(substrings, str) else substrings:
+                assert substring in src
 
     def test_uses_utm_fallback_and_ga4_daily_by_utm(self):
         path = Path("src/dashboard/pages/1_Campaign_Detail.py")

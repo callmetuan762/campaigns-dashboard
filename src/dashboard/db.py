@@ -470,7 +470,7 @@ def get_campaign_daily(
 
 
 def match_campaign_to_utm(
-    campaign_name: str, utm_campaign_map: dict[str, str]
+    campaign_name: str, utm_campaign_map: dict[str, str | tuple[str, ...]]
 ) -> str | None:
     """Resolve the ga4_metrics/ga4_events `campaign_utm` value to filter or
     join on for a given Meta campaign name (utm mapping fix, 2026-07-22).
@@ -496,7 +496,8 @@ def match_campaign_to_utm(
       2. Reverse substring match: `campaign_name` contains the Meta
          campaign-name substring mapped to a utm slug in `utm_campaign_map`
          (current campaign generation: 'SALES' -> 'nowa_preorder', 'LEADS'
-         -> 'nowa_quiz').
+         -> 'nowa_quiz', 'BIBLE' -> 'nowa_bible'). Case-insensitive; the
+         first matching map entry wins.
       3. Neither matches -> None. Callers must treat this as "no GA4 data
          resolvable for this campaign" and say so, never guess/blend.
 
@@ -510,8 +511,17 @@ def match_campaign_to_utm(
     """
     if campaign_name in utm_campaign_map:
         return campaign_name
-    for utm, substring in utm_campaign_map.items():
-        if substring in campaign_name:
+    # Case-insensitive (2026-12-02): Bible campaigns are named both
+    # '... | BIBLE | ...' and '... | Bible Christmas | ...'. First map entry
+    # that matches wins, so more specific slugs must be listed first.
+    # A map value may be one substring or a tuple of them (any one matches),
+    # e.g. nowa_preorder covers both 'SALES' names and the 2026-12-02
+    # '| PRO |' / '| RMK |' / '| TEST |' funnel-slot names.
+    name_lower = campaign_name.lower()
+    for utm, substrings in utm_campaign_map.items():
+        if isinstance(substrings, str):
+            substrings = (substrings,)
+        if any(sub.lower() in name_lower for sub in substrings):
             return utm
     return None
 

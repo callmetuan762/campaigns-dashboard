@@ -33,6 +33,9 @@ PREORDER_LP_SLUGS: list[str] = [
     # LP A/B variants (video-prospecting LP test, 2026-10-25): B pages live at
     # /pages/homepage-short and /for/<slug>/version-b/.
     "homepage-short", "routine-homepage", "screen-anxious-homepage",
+    # Bible Edition pages (/for/bible/parents|gift|safe/, live 2026-11-28;
+    # Christmas Sale campaign 2026-12-02). utm_content = <slug>__<AD-CODE>.
+    "bible-parents", "bible-gift", "bible-safe",
 ]
 
 # UTM <-> campaign-name mapping (Campaign Detail "Meta vs GA4 attribution"
@@ -45,7 +48,24 @@ PREORDER_LP_SLUGS: list[str] = [
 # utm_campaign value -> the Meta campaign-name substring shared by every
 # campaign under that utm, so callers can look up GA4 data by utm when the
 # exact-name join comes back empty (see pages/1_Campaign_Detail.py).
-utm_campaign_map: dict[str, str] = {"nowa_preorder": "SALES", "nowa_quiz": "LEADS"}
+# 'nowa_bible' (2026-12-02) is listed FIRST so a Bible campaign resolves to it
+# even if its name also carries a generic word like SALES. Its Meta names are
+# 'Nowa | BIBLE | Cold purchase test | US | 202611' and
+# 'Nowa | PRO | Bible Christmas | 202612' -- the substring match in
+# db.match_campaign_to_utm is case-insensitive so 'BIBLE' covers both.
+# A value may also be a tuple of substrings (any one matches). From
+# 2026-12-02 Meta campaigns are named 'Nowa | <PRO|RMK|TEST> | <theme> |
+# <YYYYMM>' (no SALES/LEADS word; see brand/channels.md), so non-Bible
+# campaigns in that form resolve to nowa_preorder by their funnel slot. The
+# slot is matched with its ' | ' separators so 'PRO' never hits words like
+# 'prospecting' or 'product'.
+utm_campaign_map: dict[str, str | tuple[str, ...]] = {
+    "nowa_bible": "BIBLE",
+    "nowa_preorder": ("SALES", "| PRO |", "| RMK |", "| TEST |"),
+    "nowa_quiz": "LEADS",
+    "nowa_preorder_prospecting": "LEADS",
+    "nowa_lastcall": "SALES",
+}
 
 
 class Settings(BaseSettings):
